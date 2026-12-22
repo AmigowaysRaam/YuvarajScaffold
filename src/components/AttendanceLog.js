@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import dayjs from "dayjs";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FlatList, Pressable, RefreshControl, StyleSheet, Text, View
 } from "react-native";
@@ -49,7 +49,7 @@ export default function AttendanceLog({ route }) {
           year: selectedYear,
         }
       );
-      // console.log("API Response", JSON.stringify(response));
+       console.log("API Response", JSON.stringify(response));
       if (response?.success) {
         const attendanceData =
           response?.attendance?.map((item) => ({

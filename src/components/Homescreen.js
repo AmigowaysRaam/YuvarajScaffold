@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as Device from 'expo-device';
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
@@ -20,9 +20,10 @@ import Header from "./Header";
 import InAppNotificationModal from "./InappNotification";
 import LanguageMenu from "./LanguageMenu";
 import LeadsRow from "./LeadsRow";
+// import MobilePunchManagement from "./MobilePunchManagement";
 import MyTask from "./MyTask";
 import OngoingMeetings from "./OngoingMeetings";
-import PunchCard from "./PunchCard";
+import PunchCard from './PunchCard';
 import SideMenu from "./Sidemenu";
 import TaskRow from "./TaskRow";
 import TodayMeetings from "./TodayMeetings";
@@ -36,6 +37,9 @@ export default function Homescreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lang, setLang] = useState(null);
+   const [location, setLocation] = useState(null);
+  const [locationPermission, setLocationPermission] = useState(null);
+  const [bgPermissionGranted, setBgPermissionGranted] = useState(false);
   const [notifModalVisible, setNotifModalVisible] = useState(false);
   const [notifData, setNotifData] = useState(null);
   const { t } = useTranslation();
@@ -51,6 +55,18 @@ export default function Homescreen() {
       setLang(storedLang || "en");
     });
   }, []);
+
+  const requestPunchPermission = useCallback(
+    (onGranted) => {
+      if (bgPermissionGranted) {
+        onGranted?.();
+        return;
+      }
+      pendingPunchCallbackRef.current = onGranted;
+      setShowBgDisclosure(true);
+    },
+    [bgPermissionGranted],
+  );
 
   const { showToast } = useToast();
   const fetchHomepageData = async () => {
@@ -166,6 +182,15 @@ export default function Homescreen() {
             <Banner homepageData={homepageData} />
             <TodayMeetings homepageData={homepageData} />
             <LeadsRow homepageData={homepageData} />
+              {/* <MobilePunchManagement
+              homepageData={homepageData}
+              onLoading={setpunchLoading}
+              location={location}
+              locationPermission={locationPermission}
+              bgPermissionGranted={bgPermissionGranted}
+              requestPunchPermission={requestPunchPermission}
+              autoPunchOut={homepageData?.autoPunchOut ?? false}
+            /> */}
             <PunchCard homepageData={homepageData} onLoading={setpunchLoading} />
             <AttendanceDetails homepageData={homepageData} />
             <TaskRow homepageData={homepageData} />

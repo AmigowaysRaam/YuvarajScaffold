@@ -1,7 +1,9 @@
 import { useNavigation } from "@react-navigation/native";
 import dayjs from "dayjs";
-import React, { useEffect, useRef, useState } from "react";
+import * as Print from "expo-print";
+import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -11,7 +13,6 @@ import {
 } from "react-native";
 import { Icon } from "react-native-elements";
 import { useSelector } from "react-redux";
-
 import { COLORS } from "../../app/resources/colors";
 import { hp, wp } from "../../app/resources/dimensions";
 import { fetchData } from "./api/Api";
@@ -26,6 +27,7 @@ export default function PayrollLogScreen() {
   const [expandedItem, setExpandedItem] = useState(null);
 
   const [selectedYear, setSelectedYear] = useState(dayjs().year());
+  console.log(selectedYear,"selected")
   const [selectedMonth, setSelectedMonth] = useState(dayjs().month() + 1);
 
   const [yearPickerVisible, setYearPickerVisible] = useState(false);
@@ -36,7 +38,9 @@ export default function PayrollLogScreen() {
   const profileDetails = useSelector(
     (state) => state?.auth?.profileDetails?.data
   );
-
+  const auth = useSelector((state) => state?.auth);
+  console.log("AUTH:", JSON.stringify(auth, null, 2));
+    const employeeId = profileDetails?.id;
   const currentYear = dayjs().year();
   const currentMonth = dayjs().month() + 1;
 
@@ -70,11 +74,104 @@ export default function PayrollLogScreen() {
     };
   });
 
-  useEffect(() => {
+  // useEffect(() => {
+  //   loadPayroll();
+  // }, [selectedYear, selectedMonth]);
+   useEffect(() => {
     loadPayroll();
-  }, [selectedYear, selectedMonth]);
+  }, [profileDetails?.id, selectedYear, selectedMonth]);
+  // const loadPayroll = async () => {
+  //   try {
+  //     setRefreshing(true);
 
+  //     const response = await fetchData(
+  //       "mob-employee-payroll",
+  //       "POST",
+  //       {
+  //         employeeId: profileDetails?._id,
+  //         year: selectedYear,
+  //         month: selectedMonth,
+  //       }
+  //     );
+
+  //     console.log(
+  //       "Payroll API Response:",
+  //       JSON.stringify(response, null, 2)
+  //     );
+
+  //     if (response?.success && response?.data) {
+  //       const payroll = response.data;
+
+  //       const formattedData = [
+  //         {
+  //           id: payroll._id,
+
+  //           monthName: dayjs()
+  //             .month(payroll.month - 1)
+  //             .format("MMMM"),
+
+  //           year: payroll.year,
+
+  //           date:
+  //             payroll.updatedAt ||
+  //             payroll.createdAt,
+
+  //           status:
+  //             payroll.payrollStatus === "processed"
+  //               ? "Paid"
+  //               : payroll.payrollStatus === "approved"
+  //                 ? "Approved"
+  //                 : "Pending",
+
+  //           grossSalary: payroll.grossSalary || 0,
+  //           totalDeduction:
+  //             payroll.totalDeductions || 0,
+  //           amount: payroll.netSalary || 0,
+
+  //           details: {
+  //             basic: payroll.basicSalary || 0,
+  //             hra: payroll.hra || 0,
+
+  //             allowance:
+  //               payroll.specialAllowance || 0,
+
+  //             bonus:
+  //               payroll.totalIncentive || 0,
+
+  //             otherAllowance:
+  //               (payroll.foodAllowance || 0) +
+  //               (payroll.mobileAllowance || 0) +
+  //               (payroll.driverAllowance || 0) +
+  //               (payroll.carReimbursement || 0) +
+  //               (payroll.monthlyAllowance || 0),
+
+  //             pf: payroll.pfDeduction || 0,
+  //             esi: payroll.esiDeduction || 0,
+
+  //             professionalTax:
+  //               payroll.otherDeductions || 0,
+
+  //             lop:
+  //               payroll.lopDeduction || 0,
+  //           },
+  //         },
+  //       ];
+
+  //       setPayrollData(formattedData);
+  //     } else {
+  //       setPayrollData([]);
+  //     }
+  //   } catch (error) {
+  //     console.log("Payroll API Error:", error);
+  //     setPayrollData([]);
+  //   } finally {
+  //     setRefreshing(false);
+  //   }
+  // };
   const loadPayroll = async () => {
+    const employeeId = profileDetails?.id;
+    if (!employeeId) return;
+
     try {
       setRefreshing(true);
 
@@ -82,7 +179,7 @@ export default function PayrollLogScreen() {
         "mob-employee-payroll",
         "POST",
         {
-          employeeId: profileDetails?._id,
+          employeeId,
           year: selectedYear,
           month: selectedMonth,
         }
@@ -99,54 +196,35 @@ export default function PayrollLogScreen() {
         const formattedData = [
           {
             id: payroll._id,
-
             monthName: dayjs()
               .month(payroll.month - 1)
               .format("MMMM"),
-
             year: payroll.year,
-
-            date:
-              payroll.updatedAt ||
-              payroll.createdAt,
-
+            date: payroll.updatedAt || payroll.createdAt,
             status:
               payroll.payrollStatus === "processed"
                 ? "Paid"
                 : payroll.payrollStatus === "approved"
                   ? "Approved"
                   : "Pending",
-
             grossSalary: payroll.grossSalary || 0,
-            totalDeduction:
-              payroll.totalDeductions || 0,
+            totalDeduction: payroll.totalDeductions || 0,
             amount: payroll.netSalary || 0,
-
             details: {
               basic: payroll.basicSalary || 0,
               hra: payroll.hra || 0,
-
-              allowance:
-                payroll.specialAllowance || 0,
-
-              bonus:
-                payroll.totalIncentive || 0,
-
+              allowance: payroll.specialAllowance || 0,
+              bonus: payroll.totalIncentive || 0,
               otherAllowance:
                 (payroll.foodAllowance || 0) +
                 (payroll.mobileAllowance || 0) +
                 (payroll.driverAllowance || 0) +
                 (payroll.carReimbursement || 0) +
                 (payroll.monthlyAllowance || 0),
-
               pf: payroll.pfDeduction || 0,
               esi: payroll.esiDeduction || 0,
-
-              professionalTax:
-                payroll.otherDeductions || 0,
-
-              lop:
-                payroll.lopDeduction || 0,
+              professionalTax: payroll.otherDeductions || 0,
+              lop: payroll.lopDeduction || 0,
             },
           },
         ];
@@ -155,14 +233,60 @@ export default function PayrollLogScreen() {
       } else {
         setPayrollData([]);
       }
-    } catch (error) {
-      console.log("Payroll API Error:", error);
+          } catch (error) {
+      if (!error?.message?.includes("HTTP 404")) {
+        console.log("Payroll API Error:", error);
+      }
       setPayrollData([]);
     } finally {
       setRefreshing(false);
     }
   };
+  const monthLabel = `${dayjs().month(selectedMonth - 1).format("MMMM")} ${selectedYear}`;
 
+const handleDownload = async () => {
+  const item = payrollData[0];
+  if (!item) {
+    Alert.alert("No payslip", `No payroll found for ${monthLabel}`);
+    return;
+  }
+
+  const d = item.details;
+  const table = (rows) =>
+    rows
+      .map(([label, value]) =>
+        `<tr><td>${label}</td><td align="right">₹${Number(value).toFixed(2)}</td></tr>`)
+      .join("");
+
+  const html = `
+    <html><body style="font-family: sans-serif; padding: 24px">
+      <h2>Payslip - ${monthLabel}</h2>
+      <p>${profileDetails?.employeeName || profileDetails?.admin_name || ""}
+         (${profileDetails?.employee_id || ""})</p>
+      <h3>Earnings</h3>
+      <table width="100%">${table([
+        ["Basic Salary", d.basic], ["HRA", d.hra], ["Special Allowance", d.allowance],
+        ["Bonus", d.bonus], ["Other Allowance", d.otherAllowance],
+      ])}</table>
+      <h3>Deductions</h3>
+      <table width="100%">${table([
+        ["PF", d.pf], ["ESI", d.esi], ["Professional Tax", d.professionalTax], ["LOP", d.lop],
+      ])}</table>
+      <hr/>
+      <table width="100%">${table([
+        ["Gross Salary", item.grossSalary],
+        ["Total Deduction", item.totalDeduction],
+        ["Net Salary", item.amount],
+      ])}</table>
+      <p>Status: ${item.status}</p>
+    </body></html>`;
+
+  try {
+    await Print.printAsync({ html });
+  } catch (error) {
+    console.log("Print closed or failed:", error?.message);
+  }
+};
   const renderRow = ({ item }) => {
     const isExpanded = expandedItem === item.id;
 
@@ -394,9 +518,7 @@ export default function PayrollLogScreen() {
             borderRadius: wp(10),
             gap: wp(2),
           }]}
-          onPress={() =>
-            setMonthPickerVisible(true)
-          }
+          onPress={handleDownload}
         >
           <Icon
             type="feather"
@@ -431,9 +553,7 @@ export default function PayrollLogScreen() {
                 size={50}
                 color="#CCC"
               />
-              <Text style={styles.emptyText}>
-                No payroll records found
-              </Text>
+              <Text style={styles.emptyText}>No payroll for {monthLabel}</Text>
             </View>
           )
         }

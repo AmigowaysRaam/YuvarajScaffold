@@ -3,12 +3,15 @@ import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import * as Device from 'expo-device';
 import { t } from "i18next";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-    Animated, Dimensions, FlatList, Image, Modal, RefreshControl,
-    StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback,
+    Animated, Dimensions, FlatList,
+    Modal, Platform, RefreshControl,
+    StatusBar, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback,
     View
 } from "react-native";
+// import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import Icon from "react-native-vector-icons/Ionicons";
 import { useDispatch, useSelector } from "react-redux";
 import { getStoredLanguage } from "../../app/i18ns";
@@ -29,7 +32,8 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
     const [logoutModalVisible, setLogoutModalVisible] = useState(false);
     const SidebarMenu = useSelector((state) => state?.auth?.SidebarMenu);
     const [pendingLogout, setPendingLogout] = useState(false);
-
+    // const insets = useSafeAreaInsets();
+    const topPadding = Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 44;
     const profileDetails = useSelector(
         (state) => state?.auth?.profileDetails?.data
     );
@@ -104,47 +108,88 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
         });
     };
 
+    // const sidebarIcons = {
+    //     my_account: require("../../assets/MyAccount.png"),
+    //     my_task: require("../../assets/MyTaskside.png"),
+    //     my_assign_task: require("../../assets/MyAssignTask.png"),
+    //     notification: require("../../assets/NotificationSideb.png"),
+    //     our_stores: require("../../assets/OurStoresSid.png"),
+    //     settings: require("../../assets/Settings.png"),
+    //     terms_conditions: require("../../assets/TermsandConditions.png"),
+    //     privacy_policy: require("../../assets/PrivacyPolicy.png"),
+    //     ChangeMpin: require("../../assets/ChangeMpin.png"),
+    //     reminder: require("../../assets/NotificationSideb.png"),
+    //     meetings: require("../../assets/Settings.png"),
+
+    // };
     const sidebarIcons = {
-        my_account: require("../../assets/MyAccount.png"),
-        my_task: require("../../assets/MyTaskside.png"),
-        my_assign_task: require("../../assets/MyAssignTask.png"),
-        notification: require("../../assets/NotificationSideb.png"),
-        our_stores: require("../../assets/OurStoresSid.png"),
-        settings: require("../../assets/Settings.png"),
-        terms_conditions: require("../../assets/TermsandConditions.png"),
-        privacy_policy: require("../../assets/PrivacyPolicy.png"),
-        ChangeMpin: require("../../assets/ChangeMpin.png"),
-        reminder: require("../../assets/NotificationSideb.png"),
-        meetings: require("../../assets/Settings.png"),
+    my_account: "person-circle-outline",
+    my_task: "checkbox-outline",
+    my_assign_task: "clipboard-outline",
+    notification: "notifications-outline",
+    our_stores: "storefront-outline",
+    settings: "settings-outline",
+    terms_conditions: "document-text-outline",
+    privacy_policy: "shield-checkmark-outline",
+    ChangeMpin: "lock-closed-outline",
+    reminder: "alarm-outline",
+    meetings: "calendar-outline",
+};
+    // const confirmLogout = async () => {
+    //     const pseudoId = `${Device.brand}${Device.modelName}${profileDetails.id}`;
+    //     try {
+    //         const response = await fetchData(
+    //             "app-employee-logout",
+    //             "POST",
+    //             {
+    //                 user_id: profileDetails.id,
+    //                 deviceInfo: pseudoId
+    //             }
+    //         );
+    //         console.log(response, "response")
+    //         // "text": "Success"
+    //         if (response?.text == 'Success') {
+    //             await AsyncStorage.clear();
+    //             navigation.reset({
+    //                 index: 0,
+    //                 routes: [{ name: "MobileLogin" }],
+    //             });
+    //         }
+    //     } catch (error) {
+    //         console.error("logout API Error:", error);
+    //     } finally {
+    //         setLogoutModalVisible(false);
+    //     }
 
-    };
-    const confirmLogout = async () => {
-        const pseudoId = `${Device.brand}${Device.modelName}${profileDetails.id}`;
-        try {
-            const response = await fetchData(
-                "app-employee-logout",
-                "POST",
-                {
-                    user_id: profileDetails.id,
-                    deviceInfo: pseudoId
-                }
-            );
-            console.log(response, "response")
-            // "text": "Success"
-            if (response?.text == 'Success') {
-                await AsyncStorage.clear();
-                navigation.reset({
-                    index: 0,
-                    routes: [{ name: "MobileLogin" }],
-                });
-            }
-        } catch (error) {
-            console.error("logout API Error:", error);
-        } finally {
+    // };
+   const confirmLogout = async () => {
+    try {
+        const pseudoId = `${Device.brand}${Device.modelName}${profileDetails?.id}`;
+        const response = await fetchData("app-employee-logout", "POST", {
+            user_id: profileDetails?.id,
+            deviceInfo: pseudoId,
+        });
+        console.log("Logout response:", response);
+
+        if (response?.text == "Success") {
             setLogoutModalVisible(false);
+            onClose && onClose();
+            await AsyncStorage.clear();
+            navigation.reset({
+                index: 0,
+                routes: [{ name: "MobileLogin" }],
+            });
+        } else {
+            console.log("Logout not successful:", response);
         }
-
-    };
+    } catch (error) {
+        console.log("logout API Error:", error);
+    } finally {
+        setLogoutModalVisible(false);
+    }
+};
+   
+   
     const cancelLogout = () => {
         setLogoutModalVisible(false);
     };
@@ -161,14 +206,15 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
         if (key && key == "meetings") {
             navigation.navigate('AllMeetings');
         }
-        // if (key && key == "our_stores") {
-        // }
-        // if (key && key == "terms_conditions") {
-        //     navigation.navigate('TermsScreen');
-        // }
-        // if (key && key == "privacy_policy") {
-        //     navigation.navigate('PrivacyPolicyScreen');
-        // }
+        if (key && key == "our_stores") {
+            navigation.navigate('OurStoreScreen')
+        }
+        if (key && key == "terms_conditions") {
+            navigation.navigate('TermsScreen');
+        }
+        if (key && key == "privacy_policy") {
+            navigation.navigate('PrivacyPolicyScreen');
+        }
         // if (key && key == "settings") {
         //     navigation.navigate('SettingsScreen');
         // }
@@ -182,6 +228,7 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
             navigation.navigate('Remainder');
         }
     }
+    const HIDDEN_MENU_KEYS = ["settings"];
     const renderMenuItem = ({ item }) => (
         <TouchableOpacity
             key={item.id}
@@ -192,7 +239,17 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
                 handleClose(item.key);
             }}
         >
-            <Image tintColor={item?.key == 'reminder' ? COLORS?.primary : "#000"} source={sidebarIcons[item.key]} style={{ width: wp(6), height: wp(6), marginRight: hp(2), backgroundColor: item?.key == 'reminder' ? COLORS?.primary + "15" : "transparent", }} />
+            {/* <Image tintColor={item?.key == 'reminder' ? COLORS?.primary : "#000"} source={sidebarIcons[item.key]} style={{ width: wp(6), height: wp(6), marginRight: hp(2), backgroundColor: item?.key == 'reminder' ? COLORS?.primary + "15" : "transparent", }} /> */}
+            <View style={styles.menuIconWrap}>
+                <Icon
+                    name={sidebarIcons[item.key] || "ellipse-outline"}
+                    size={wp(6)}
+                    color="#222"
+                />
+            </View>
+           
+           
+           
             <Text style={styles.menuText}>
                 {item?.key?.replace(/_/g, ' ')}
             </Text>
@@ -208,15 +265,21 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
     );
     return (
         <>
-            <Modal transparent visible={visible} animationType="none">
-                <View style={[styles.modalWrapper, { height: SCREEN_HEIGHT }]}>
+           <Modal transparent visible={visible} animationType="none" statusBarTranslucent>
+    <View style={styles.modalWrapper}>
                     {/* Overlay */}
                     <TouchableWithoutFeedback onPress={handleClose}>
                         <View style={styles.overlay} />
                     </TouchableWithoutFeedback>
 
                     {/* Side Menu */}
-                    <Animated.View style={[styles.container, { left: slideAnim }]}>
+                    {/* <Animated.View style={[styles.container, { left: slideAnim }]}> */}
+                    <Animated.View
+                        style={[
+                            styles.container,
+                            { left: slideAnim, paddingTop: topPadding + hp(1) },
+                        ]}
+                    >
                         <ProfileCard onClose={handleClose} loadingMenu={loadingMenu} />
                         {loadingMenu ? (
                             <View>
@@ -226,7 +289,7 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
                             </View>
                         ) : (
                             <FlatList
-                                data={menuData}
+                                 data={menuData.filter((item) => !HIDDEN_MENU_KEYS.includes(item.key))}
                                 keyExtractor={(item) => item.key.toString()}
                                 renderItem={renderMenuItem}
                                 contentContainerStyle={{ paddingBottom: hp(10), paddingTop: hp(1), paddingHorizontal: wp(1) }} // space for footer
@@ -282,19 +345,53 @@ export default function SideMenu({ visible, onClose, onItemPress }) {
 }
 const styles = StyleSheet.create({
     modalWrapper: { flex: 1, flexDirection: "row" }, overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.3)" },
-    container: {
-        position: "absolute", top: wp(9),
-        bottom: hp(4), width: SCREEN_WIDTH * 0.8, backgroundColor: COLORS.white,
-        paddingVertical: hp(2.5), paddingHorizontal: wp(3),
-        shadowColor: "#000", shadowOpacity: 0.3, shadowOffset: { width: 3, height: 0 }, shadowRadius: 5, elevation: 5,
-    },
+    // container: {
+    //     position: "absolute", top: wp(9),
+    //     bottom: hp(4), width: SCREEN_WIDTH * 0.8, backgroundColor: COLORS.white,
+    //     paddingVertical: hp(2.5), paddingHorizontal: wp(3),
+    //     shadowColor: "#000", shadowOpacity: 0.3, shadowOffset: { width: 3, height: 0 }, shadowRadius: 5, elevation: 5,
+    // },
     menuItem: { paddingVertical: hp(1.5), flexDirection: "row", alignItems: "center" },
     menuText: { fontSize: wp(3.5), fontFamily: "Poppins_500Medium", color: "#333", textTransform: "capitalize" },
-    footer: {
-        position: "absolute", bottom: hp(2), left: 0, width: wp(80), borderTopWidth: 1, borderTopColor: "#CCC", backgroundColor: COLORS.white, alignItems: "center",
-        justifyContent: "space-between", flexDirection: "row",
-        paddingHorizontal: hp(2.5), height: hp(9),
-    }, footerText: { fontSize: wp(3), fontFamily: "Poppins_500Medium", color: "#333" },
+    // footer: {
+    //     position: "absolute", bottom: hp(2), left: 0, width: wp(80), borderTopWidth: 1, borderTopColor: "#CCC", backgroundColor: COLORS.white, alignItems: "center",
+    //     justifyContent: "space-between", flexDirection: "row",
+    //     paddingHorizontal: hp(2.5), height: hp(9),
+    // }, 
+    menuIconWrap: {
+    width: wp(7),
+    alignItems: "center",
+    marginRight: hp(2),
+},
+    container: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: SCREEN_WIDTH * 0.8,
+    backgroundColor: COLORS.white,
+    paddingHorizontal: wp(3),
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowOffset: { width: 3, height: 0 },
+    shadowRadius: 5,
+    elevation: 5,
+},
+footer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderTopWidth: 1,
+    borderTopColor: "#CCC",
+    backgroundColor: COLORS.white,
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexDirection: "row",
+    paddingHorizontal: hp(2.5),
+    paddingBottom: hp(3),
+    height: hp(11),
+},
+    footerText: { fontSize: wp(3), fontFamily: "Poppins_500Medium", color: "#333" },
     logoutModalOverlay: {
         flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "center", alignItems: "center",
     },

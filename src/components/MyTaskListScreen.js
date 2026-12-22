@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as Device from 'expo-device';
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Animated, Easing,
   FlatList, KeyboardAvoidingView, Platform,
   RefreshControl, StyleSheet,
   Text, View
@@ -21,6 +21,47 @@ import MyTaskCard from "./MyTaskCard.js";
 import SearchContainer from "./SearchContainer";
 import ShowTaskDetailModal from "./ShowTaskDetailModal.js";
 
+
+
+
+const NoTasks = ({ text }) => {
+  const enter = React.useRef(new Animated.Value(0)).current;
+  const float = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+
+    const config = { duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(float, { toValue: 1, ...config }),
+        Animated.timing(float, { toValue: 0, ...config }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+
+  return (
+    <Animated.View style={{ alignItems: "center", marginTop: hp(10), opacity: enter }}>
+      <Animated.Image
+        source={require("../../assets/no-task-found-cutout.png")}
+        resizeMode="contain"
+        style={{
+          width: wp(80),
+          height: wp(60),
+          transform: [
+            { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) },
+            { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
+          ],
+        }}
+      />
+      <Text style={{ marginTop: hp(2), fontSize: wp(4.2), color: COLORS.primary, fontFamily: "Poppins_600SemiBold" }}>
+        {text}
+      </Text>
+    </Animated.View>
+  );
+};
 export default function MyTaskListScreen({ route }) {
   const flatListRef = React.useRef(null);
   const navigation = useNavigation();
@@ -190,7 +231,7 @@ export default function MyTaskListScreen({ route }) {
           {JSON.stringify(route?.params)}
         </Text> */}
         {
-          tasks?.length > 0 &&
+          (tasks?.length > 0 || searchText || selectedStatus) &&
           <SearchContainer
             value={searchText}
             onChangeText={(t) => { setSearchText(t) }}
@@ -258,24 +299,25 @@ export default function MyTaskListScreen({ route }) {
             }
             onEndReached={loadMore}
             onEndReachedThreshold={0.5}
-            ListEmptyComponent={
-              !loading && (
-                <View style={{ alignItems: "center", marginTop: hp(5) }}>
-                  <Ionicons
-                    name="close"
-                    size={wp(20)}
-                    color="#CCC"
-                    style={{
-                      alignSelf: "center",
-                      marginTop: hp(5),
-                    }}
-                  />
-                  <Text style={{ color: COLORS.gray, fontFamily: "Poppins_600SemiBold" }}>
-                    {t('no_tasks_found')}
-                  </Text>
-                </View>
-              )
-            }
+            // ListEmptyComponent={
+            //   !loading && (
+            //     <View style={{ alignItems: "center", marginTop: hp(5) }}>
+            //       <Ionicons
+            //         name="close"
+            //         size={wp(20)}
+            //         color="#CCC"
+            //         style={{
+            //           alignSelf: "center",
+            //           marginTop: hp(5),
+            //         }}
+            //       />
+            //       <Text style={{ color: COLORS.gray, fontFamily: "Poppins_600SemiBold" }}>
+            //         {t('no_tasks_found')}
+            //       </Text>
+            //     </View>
+            //   )
+            // }
+            ListEmptyComponent={!loading && <NoTasks text={t("no_tasks_found")} />}
           />
         )}
         <ShowTaskDetailModal
