@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   Animated, Image, ImageBackground, StyleSheet, Text, TouchableOpacity, View
 } from "react-native";
@@ -147,8 +147,15 @@ export default function BottomTab() {
   const profileDetails = useSelector(
     (state) => state?.auth?.profileDetails?.data
   );
+  console.log(profileDetails,"profile")
   const attendanceAccess =
     profileDetails?.attendanceAccess;
+      console.log("PROFILE:", JSON.stringify(profileDetails, null, 2));
+  console.log(
+    "attendanceAccess:",
+    profileDetails?.attendanceAccess,
+    typeof profileDetails?.attendanceAccess
+  );
 
   const allowedKeys = attendanceAccess
     ? ["activity", "faceLogin"]
